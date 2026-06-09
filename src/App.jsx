@@ -4,6 +4,25 @@ import { getVeiculosReais, getResumoSemanaReais } from './dadosReais'
 
 const semana = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom']
 
+// ============================================================================
+// COPY_PREJUIZO — vocabulário oficial do painel
+// A Vebrax não vende economia. Vende identificação de prejuízo.
+// Todos os labels da experiência principal vêm daqui.
+// ============================================================================
+const COPY_PREJUIZO = {
+  HERO_PREFIX: 'Sua frota perdeu',
+  HERO_ZERO: 'Nenhum prejuízo registrado hoje',
+  HERO_CAUSA: 'Principal causa',
+  KPI_PREJUIZO_MES: 'Prejuízo no mês',
+  KPI_PREJUIZO_MES_SUB: 'projeção (semana × 4,3)',
+  KPI_VALOR_RECUPERAVEL: 'Valor recuperável',
+  KPI_VALOR_RECUPERAVEL_SUB: 'perda operacional evitável (score < 70)',
+  TABELA_COLUNA: 'PERDA HOJE',
+  RANKING_TITULO: 'Veículos com maior perda · este mês',
+  RANKING_SUBT: 'Top 5 por valor de marcha lenta projetado no mês',
+  BADGE_MAIOR_PREJUIZO: 'MAIOR PREJUÍZO',
+}
+
 // "YYYY-MM-DD" em Brasília a partir de uma data UTC
 function dataBrasiliaISO(d = new Date()) {
   const ms = d.getTime() + (-3) * 3600_000
@@ -277,14 +296,6 @@ export default function App() {
     setTimeout(() => setSalvo(false), 2000)
   }
 
-  // Saudação dinâmica
-  const saudacao = (() => {
-    const h = agora.getHours()
-    if (h < 12) return 'Bom dia'
-    if (h < 18) return 'Boa tarde'
-    return 'Boa noite'
-  })()
-
   const dataFormatada = agora.toLocaleDateString('pt-BR', {
     weekday: 'long',
     day: 'numeric',
@@ -491,24 +502,52 @@ export default function App() {
       {/* TELA PAINEL */}
       {tela === 'painel' && (
         <div style={{ padding: '0 24px 24px' }}>
-          {/* Saudação */}
-          <div style={{ marginBottom: 24 }}>
-            <h1 style={{ fontSize: 24, fontWeight: 600, color: '#0F1419', margin: '0 0 4px' }}>
-              {saudacao}, João
-            </h1>
-            <p style={{ fontSize: 13, color: '#6B7280', margin: 0 }}>
-              {dataFormatada} · {visiveis.length} veículos ativos
-            </p>
-          </div>
+          {/* Hero responsabilizador — prejuízo de hoje + principal causa */}
+          {(() => {
+            const totPerda = visiveis.reduce((s, v) => s + (v.perdaHoje || 0), 0)
+            const totMin = visiveis.reduce((s, v) => s + (v.paradoMin || 0), 0)
+            const semPrejuizo = totPerda < 0.01
+            const tempoML = (() => {
+              if (totMin === 0) return ''
+              const h = Math.floor(totMin / 60)
+              const m = totMin % 60
+              return h > 0 ? `${h}h${m > 0 ? ' ' + m + 'min' : ''}` : `${m}min`
+            })()
+            const subtexto = semPrejuizo
+              ? `${dataFormatada} · ${visiveis.length} veículos ativos`
+              : `${COPY_PREJUIZO.HERO_CAUSA}: marcha lenta${tempoML ? ` (${tempoML})` : ''} · ${dataFormatada} · ${visiveis.length} veículos ativos`
+            return (
+              <div style={{ marginBottom: 24 }}>
+                <h1 style={{
+                  fontSize: 24, fontWeight: 600, color: '#0F1419',
+                  margin: '0 0 6px', display: 'flex', alignItems: 'center', gap: 10,
+                }}>
+                  <span style={{
+                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                    width: 24, height: 24, borderRadius: '50%',
+                    background: semPrejuizo ? '#E6F7F1' : '#FCEBEB',
+                    color: semPrejuizo ? '#00805E' : '#A32D2D',
+                    fontSize: 14, fontWeight: 700, flexShrink: 0,
+                  }}>{semPrejuizo ? '✓' : '!'}</span>
+                  {semPrejuizo
+                    ? COPY_PREJUIZO.HERO_ZERO
+                    : `${COPY_PREJUIZO.HERO_PREFIX} R$ ${formataDiesel(totPerda)} hoje`}
+                </h1>
+                <p style={{ fontSize: 13, color: '#6B7280', margin: '0 0 0 34px' }}>
+                  {subtexto}
+                </p>
+              </div>
+            )
+          })()}
 
           {/* Grid de 4 KPIs */}
           <div className="kpi-grid">
             <div className="kpi-card">
-              <div className="label">Economia no mês</div>
-              <div className="valor verde">
+              <div className="label">{COPY_PREJUIZO.KPI_PREJUIZO_MES}</div>
+              <div className="valor vermelho">
                 R$ {(resumoSemana?.perdaSemana ? Math.round(resumoSemana.perdaSemana * 4.3) : 0).toLocaleString('pt-BR')}
               </div>
-              <div className="sub">projeção (semana × 4,3)</div>
+              <div className="sub">{COPY_PREJUIZO.KPI_PREJUIZO_MES_SUB}</div>
             </div>
 
             <div className="kpi-card">
@@ -537,8 +576,8 @@ export default function App() {
             </div>
 
             <div className="kpi-card">
-              <div className="label">Economia potencial</div>
-              <div className="valor verde">
+              <div className="label">{COPY_PREJUIZO.KPI_VALOR_RECUPERAVEL}</div>
+              <div className="valor">
                 R$ {(() => {
                   const ruins = visiveis.filter(v => {
                     const score = planoAcao.porPlaca[v.placa]?.score || 95
@@ -547,7 +586,7 @@ export default function App() {
                   return Math.round(ruins.reduce((s, v) => s + (v.perdaHoje || 0), 0) * 22).toLocaleString('pt-BR')
                 })()}
               </div>
-              <div className="sub">se eliminar desperdício atual</div>
+              <div className="sub">{COPY_PREJUIZO.KPI_VALOR_RECUPERAVEL_SUB}</div>
             </div>
 
             <div className="kpi-card">
@@ -644,14 +683,14 @@ export default function App() {
                   <th>STATUS</th>
                   <th>KM HOJE</th>
                   <th>MARCHA LENTA</th>
-                  <th>ECONOMIA</th>
+                  <th>{COPY_PREJUIZO.TABELA_COLUNA}</th>
                 </tr>
               </thead>
               <tbody>
                 {visiveis.slice(0, 5).map((ve, idx) => {
                   const score = planoAcao.porPlaca[ve.placa]?.score || 95
                   const statusPill = ve.ignicao && score >= 70 ? 'EM ROTA' : score < 60 ? 'ATENÇÃO' : 'PARADO'
-                  const corPill = statusPill === 'EM ROTA' ? '#00C896' : statusPill === 'ATENÇÃO' ? '#C03A3A' : '#6B7280'
+                  const perdaVe = calcPerda(ve.paradoMin, config)
                   return (
                     <tr key={ve.placa} className={score < 60 ? 'atencao' : ''}>
                       <td>{ve.placa}</td>
@@ -662,8 +701,8 @@ export default function App() {
                       </td>
                       <td className="num">{ve.km}</td>
                       <td className={(ve.paradoMin || 0) > 120 ? 'vermelho' : ''}>{ve.parado}</td>
-                      <td className={score >= 70 ? 'verde' : 'vermelho'}>
-                        {score >= 70 ? '+' : '−'} R$ {calcPerda(ve.paradoMin, config).toFixed(0)}
+                      <td className={perdaVe > 0 ? 'vermelho' : ''}>
+                        {perdaVe > 0 ? `R$ ${perdaVe.toFixed(0)}` : '—'}
                       </td>
                     </tr>
                   )
@@ -675,16 +714,19 @@ export default function App() {
             </div>
           </div>
 
-          {/* Ranking de motoristas */}
+          {/* Ranking — veículos com maior perda no mês */}
           <div className="ranking-card">
-            <h3>Ranking de motoristas — quem mais custa nesse mês</h3>
-            <div className="subt">Top 5 com maior perda projetada — soma de marcha lenta + excessos + km fora de rota</div>
+            <h3>{COPY_PREJUIZO.RANKING_TITULO}</h3>
+            <div className="subt">{COPY_PREJUIZO.RANKING_SUBT}</div>
             {planoAcao.ranking.slice(0, 5).map((p, i) => (
-              <div key={p.placa} className="ranking-row">
+              <div key={p.placa} className={`ranking-row${i === 0 ? ' top-prejuizo' : ''}`}>
                 <div className="ranking-pos">{i + 1}</div>
                 <div className="ranking-avatar">{p.iniciais}</div>
                 <div className="ranking-nome">{p.motorista}</div>
                 <div className="ranking-placa">{p.placa}</div>
+                {i === 0 && (
+                  <span className="badge-maior-prejuizo">{COPY_PREJUIZO.BADGE_MAIOR_PREJUIZO}</span>
+                )}
                 <div className="ranking-tempo">{p.parado}</div>
                 <div className="ranking-custo">R$ {Math.round(p.perdaHoje * 22)}</div>
               </div>
