@@ -193,6 +193,9 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
 
 /* Badge MAIOR PREJUÍZO — destaque do #1 do ranking */
 .ranking-row.top-prejuizo .ranking-pos { background: #FCEBEB; color: #A32D2D; font-weight: 600; }
+.ranking-row.top-prejuizo .ranking-avatar { background: #A32D2D; color: #fff; }
+.ranking-total { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0 2px; margin-top: 6px; border-top: 1px solid #ECEEF1; font-size: 11px; color: #6B7280; }
+.ranking-total-valor { font-size: 13px; font-weight: 600; color: #A32D2D; }
 .badge-maior-prejuizo {
   background: #A32D2D; color: #fff; font-size: 9px; font-weight: 600;
   padding: 3px 8px; border-radius: 99px; letter-spacing: 0.6px;

@@ -263,7 +263,10 @@ export default function App() {
     const piorPrimeiro = [...comScore].sort((a, b) => a.score - b.score)
     const maiorPerda = [...comScore]
       .filter(v => (v.perdaHoje || 0) > 0)
-      .sort((a, b) => (b.perdaHoje || 0) - (a.perdaHoje || 0))
+      .sort((a, b) =>
+        ((b.perdaHoje || 0) - (a.perdaHoje || 0)) ||
+        ((b.paradoMin || 0) - (a.paradoMin || 0))
+      )
 
     const dentroMeta = comScore.filter(v => v.score >= 80).length
     const scoreMedio = comScore.length === 0
@@ -728,19 +731,27 @@ export default function App() {
                 <div className="ranking-vazio-subt">{COPY_PREJUIZO.RANKING_VAZIO_SUBT}</div>
               </div>
             ) : (
-              planoAcao.ranking.slice(0, 5).map((p, i) => (
-                <div key={p.placa} className={`ranking-row${i === 0 ? ' top-prejuizo' : ''}`}>
-                  <div className="ranking-pos">{i + 1}</div>
-                  <div className="ranking-avatar">{p.iniciais}</div>
-                  <div className="ranking-nome">{p.motorista}</div>
-                  <div className="ranking-placa">{p.placa}</div>
-                  {i === 0 && (
-                    <span className="badge-maior-prejuizo">{COPY_PREJUIZO.BADGE_MAIOR_PREJUIZO}</span>
-                  )}
-                  <div className="ranking-tempo">{p.parado}</div>
-                  <div className="ranking-custo">R$ {Math.round(p.perdaHoje * 22)}</div>
+              <>
+                {planoAcao.ranking.slice(0, 5).map((p, i) => (
+                  <div key={p.placa} className={`ranking-row${i === 0 ? ' top-prejuizo' : ''}`}>
+                    <div className="ranking-pos">{i + 1}</div>
+                    <div className="ranking-avatar">{p.iniciais}</div>
+                    <div className="ranking-nome">{p.motorista}</div>
+                    <div className="ranking-placa">{p.placa}</div>
+                    {i === 0 && (
+                      <span className="badge-maior-prejuizo">{COPY_PREJUIZO.BADGE_MAIOR_PREJUIZO}</span>
+                    )}
+                    <div className="ranking-tempo">{p.parado}</div>
+                    <div className="ranking-custo">R$ {Math.round(p.perdaHoje * 22)}</div>
+                  </div>
+                ))}
+                <div className="ranking-total">
+                  <span>Total dos top {Math.min(5, planoAcao.ranking.length)} · projeção mensal</span>
+                  <span className="ranking-total-valor">
+                    R$ {Math.round(planoAcao.ranking.slice(0, 5).reduce((s, p) => s + (p.perdaHoje || 0) * 22, 0)).toLocaleString('pt-BR')}
+                  </span>
                 </div>
-              ))
+              </>
             )}
           </div>
         </div>
