@@ -198,6 +198,9 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
   padding: 3px 8px; border-radius: 99px; letter-spacing: 0.6px;
   white-space: nowrap; line-height: 1.4;
 }
+.ranking-vazio { padding: 20px 4px 6px; }
+.ranking-vazio-titulo { font-size: 13px; font-weight: 500; color: #0F1419; margin-bottom: 6px; }
+.ranking-vazio-subt { font-size: 11px; color: #6B7280; line-height: 1.5; }
 
 /* Detalhe */
 .detalhe-volta { font-size: 11px; color: #6B7280; cursor: pointer; margin: 0 0 8px; border: none; background: none; }

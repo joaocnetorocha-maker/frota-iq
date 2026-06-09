@@ -20,6 +20,8 @@ const COPY_PREJUIZO = {
   TABELA_COLUNA: 'PERDA HOJE',
   RANKING_TITULO: 'Veículos com maior perda · este mês',
   RANKING_SUBT: 'Top 5 por valor de marcha lenta projetado no mês',
+  RANKING_VAZIO_TITULO: 'Nenhum prejuízo registrado hoje',
+  RANKING_VAZIO_SUBT: 'Quando houver perda por marcha lenta, os veículos aparecerão aqui ordenados por valor.',
   BADGE_MAIOR_PREJUIZO: 'MAIOR PREJUÍZO',
 }
 
@@ -259,7 +261,9 @@ export default function App() {
     })
 
     const piorPrimeiro = [...comScore].sort((a, b) => a.score - b.score)
-    const melhorPrimeiro = [...comScore].sort((a, b) => b.score - a.score)
+    const maiorPerda = [...comScore]
+      .filter(v => (v.perdaHoje || 0) > 0)
+      .sort((a, b) => (b.perdaHoje || 0) - (a.perdaHoje || 0))
 
     const dentroMeta = comScore.filter(v => v.score >= 80).length
     const scoreMedio = comScore.length === 0
@@ -274,7 +278,7 @@ export default function App() {
 
     return {
       prioridades: piorPrimeiro.filter(v => v.score < 80).slice(0, 3),
-      ranking: melhorPrimeiro,
+      ranking: maiorPerda,
       porPlaca,
       dentroMeta,
       scoreMedio,
@@ -718,19 +722,26 @@ export default function App() {
           <div className="ranking-card">
             <h3>{COPY_PREJUIZO.RANKING_TITULO}</h3>
             <div className="subt">{COPY_PREJUIZO.RANKING_SUBT}</div>
-            {planoAcao.ranking.slice(0, 5).map((p, i) => (
-              <div key={p.placa} className={`ranking-row${i === 0 ? ' top-prejuizo' : ''}`}>
-                <div className="ranking-pos">{i + 1}</div>
-                <div className="ranking-avatar">{p.iniciais}</div>
-                <div className="ranking-nome">{p.motorista}</div>
-                <div className="ranking-placa">{p.placa}</div>
-                {i === 0 && (
-                  <span className="badge-maior-prejuizo">{COPY_PREJUIZO.BADGE_MAIOR_PREJUIZO}</span>
-                )}
-                <div className="ranking-tempo">{p.parado}</div>
-                <div className="ranking-custo">R$ {Math.round(p.perdaHoje * 22)}</div>
+            {planoAcao.ranking.length === 0 ? (
+              <div className="ranking-vazio">
+                <div className="ranking-vazio-titulo">{COPY_PREJUIZO.RANKING_VAZIO_TITULO}</div>
+                <div className="ranking-vazio-subt">{COPY_PREJUIZO.RANKING_VAZIO_SUBT}</div>
               </div>
-            ))}
+            ) : (
+              planoAcao.ranking.slice(0, 5).map((p, i) => (
+                <div key={p.placa} className={`ranking-row${i === 0 ? ' top-prejuizo' : ''}`}>
+                  <div className="ranking-pos">{i + 1}</div>
+                  <div className="ranking-avatar">{p.iniciais}</div>
+                  <div className="ranking-nome">{p.motorista}</div>
+                  <div className="ranking-placa">{p.placa}</div>
+                  {i === 0 && (
+                    <span className="badge-maior-prejuizo">{COPY_PREJUIZO.BADGE_MAIOR_PREJUIZO}</span>
+                  )}
+                  <div className="ranking-tempo">{p.parado}</div>
+                  <div className="ranking-custo">R$ {Math.round(p.perdaHoje * 22)}</div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       )}
